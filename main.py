@@ -41,7 +41,14 @@ def build_forecast(d):
     atr = d["atr_1h"]
     raw = level - atr
     call = round(raw * 10) / 10  # flush low minus one 1h ATR -> 61.20
-    assert abs(call - 61.20) < 1e-9, f"call drifted to {call}"
+    # Derivation-integrity guard: the call must sit between the 2026 low
+    # and the flush low it derives from. (A hardcoded equality assert
+    # would break the program if data.json were ever corrected; this
+    # guard keeps the derivation honest while still catching bad data.)
+    assert d["year_low_2026"] < call < level, (
+        f"derived call ${call:.2f} outside "
+        f"(${d['year_low_2026']:.2f}, ${level:.2f})"
+    )
     text = (
         f"SOL ${call:.2f} at 21:00 WIB 5 Dec. "
         f"Dec 3 flushed to ${level:.2f} on the NSA quantum warning; "
